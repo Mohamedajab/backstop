@@ -249,7 +249,7 @@ describe("public boundary", () => {
     expect(
       (
         await readPublicResponse(
-          new Response(new Uint8Array(MAX_BYTES), { headers }),
+          new Response('"' + "a".repeat(MAX_BYTES - 2) + '"', { headers }),
         )
       ).body.byteLength,
     ).toBe(MAX_BYTES);
@@ -300,6 +300,28 @@ describe("public boundary", () => {
       await expect(
         readPublicResponse(new Response("", { status })),
       ).rejects.toThrow();
+  });
+
+  it.each(["", "not JSON", '{"message":', new Uint8Array([34, 255, 34])])(
+    "rejects malformed JSON or UTF-8 from the origin: %s",
+    async (body) => {
+      await expect(readPublicResponse(new Response(body, {
+        headers: { "Content-Type": "application/json", "Cache-Control": "public" },
+      }))).rejects.toThrow();
+    },
+  );
+
+  it("keeps the saved copy when a refresh contains malformed JSON", async () => {
+    await seed(7_000);
+    await origin(stubFor(), async () => new Response('{"message":', {
+      headers: { "Content-Type": "application/json", "Cache-Control": "public" },
+    }));
+    await exports.default.fetch(url);
+    await runInDurableObject(stubFor(), async (instance) => {
+      await (instance as unknown as { inFlight?: Promise<boolean> }).inFlight;
+    });
+    await abortAllDurableObjects();
+    expect(await (await exports.default.fetch(url)).json()).toEqual({ message: "saved content" });
   });
 
   it("does not replace a usable copy with an unsafe response", async () => {

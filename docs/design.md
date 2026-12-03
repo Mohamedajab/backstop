@@ -45,6 +45,7 @@ are rejected. Origin responses must be HTTP 200, explicitly public JSON, without
 cookies, Vary, content encoding or private/no-cache/no-store directives.
 
 Body reading is streamed and cancelled above 256 KiB, even without Content-Length.
+The complete body must be valid UTF-8 and JSON before it can replace a saved copy.
 Only Content-Type is kept. The gateway constructs the upstream URL and supplies
 no client headers. Browser caching is disabled on the outgoing response so each
 demo request exercises the gateway.
