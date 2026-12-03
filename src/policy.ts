@@ -76,5 +76,6 @@ export async function readPublicResponse(
     body.set(chunk, offset);
     offset += chunk.byteLength;
   }
+  JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(body));
   return { body: body.buffer, headers: { "Content-Type": type } };
 }
